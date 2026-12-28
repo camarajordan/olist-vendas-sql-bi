@@ -1,0 +1,182 @@
+{
+  "id": "olist",
+  "archived": false,
+  "caseStudy": true,
+  "plate": "./assets/plates/olist.svg",
+  "year": "2024/1",
+  "title": "Olist — Análise de Vendas com SQL e Power BI",
+  "area": "Dados & SQL",
+  "stack": "SQL, MySQL na Azure, Power BI, CSV",
+  "status": "Concluído",
+  "equipe": "Projeto acadêmico desenvolvido em equipe; este estudo reúne artefatos coletivos.",
+  "resumo": "Análise do conjunto público de e-commerce da Olist (2016 a 2018), com ingestão e padronização de oito bases CSV em MySQL na Azure e painel de duas páginas no Power BI.",
+  "artigo": [
+    {
+      "id": "sec-abertura",
+      "titulo": "1) Por que analisar vendas de um marketplace brasileiro?",
+      "paragrafos": [
+        "No Eixo 1 de Tecnologia em Banco de Dados na PUC Minas (2024/1), nossa equipe escolheu o conjunto público de e-commerce da Olist no Kaggle para montar uma aplicação completa de tratamento e visualização de dados. A plataforma conecta pequenos lojistas a grandes marketplaces no Brasil, e o recorte de 2016 a 2018 reúne pedidos, itens, pagamentos, logística e avaliações em um mesmo ecossistema.",
+        "Trabalhamos com oito dos nove arquivos CSV disponíveis sob licença CC BY-NC-SA 4.0, deixando de fora de propósito a tabela de tradução de categorias para o inglês. Também mantivemos o escopo em um panorama macro das vendas nacionais, sem aprofundar nichos específicos como cosméticos ou eletrônicos."
+      ],
+      "figuras": [
+        {
+          "src": "./assets/olist-dashboard-original.jpeg",
+          "alt": "Captura original da página Análise Geral do Power BI entregue na Etapa 6, com filtro de categoria, volume mensal de compras, vendedores ativos, tempo médio de entrega, ticket médio, formas de pagamento e mapa por estado.",
+          "caption": "Visão geral da página Análise Geral entregue no Power BI (Etapa 6), reunindo volume mensal, vendedores, tempo de entrega, ticket médio, pagamentos e mapa por estado."
+        }
+      ]
+    },
+    {
+      "id": "sec-ingestao",
+      "titulo": "2) Da nuvem no Azure MySQL à carga manual dos oito CSVs",
+      "paragrafos": [
+        "Como o trabalho era em grupo, um banco local impediria que todos acessassem e modificassem as tabelas ao mesmo tempo. Provisionamos um servidor Azure Database for MySQL 8.0 (tier B1ms, 1 vCore, 2 GiB de RAM e 20 GiB de armazenamento) e conectamos as estações da equipe pelo MySQL Workbench.",
+        "A primeira tentativa com o Table Data Import Wizard esbarrou em lentidão e vários erros de importação. Migramos então para scripts SQL manuais: criamos cada tabela com tipos ajustados ao conteúdo (como CHAR(32) para os identificadores de 32 caracteres em vez de VARCHAR(255)) e fizemos a carga com LOAD DATA LOCAL INFILE."
+      ],
+      "figurasEsquerda": [
+        {
+          "src": "./assets/olist-arquitetura.png",
+          "alt": "Diagrama original do projeto: dados do Kaggle seguem por SQL para o servidor Azure MySQL, passam por processamento SQL e são apresentados no Power BI.",
+          "caption": "Arquitetura documentada na entrega final: extração do Kaggle, carga e processamento via SQL no Azure MySQL e apresentação no Power BI."
+        }
+      ],
+      "posEsquerda": [
+        "Ao tentar declarar chaves estrangeiras durante a criação inicial, surgiram erros de referência a tabelas ainda não criadas; decidimos manter as chaves primárias na carga e deixar as chaves estrangeiras para uma etapa posterior."
+      ],
+      "lado": {
+        "codigo": {
+          "titulo": "query_captura_dados.sql (trechos)",
+          "html": "<span class=\"tok-cmt\">-- Definição manual de tipos e chaves primárias</span>\n<span class=\"tok-kw\">CREATE TABLE</span> olist_orders_dataset (\n  order_id <span class=\"tok-fn\">CHAR</span>(<span class=\"tok-num\">32</span>) <span class=\"tok-kw\">PRIMARY KEY</span>,\n  customer_id <span class=\"tok-fn\">CHAR</span>(<span class=\"tok-num\">32</span>),\n  order_status <span class=\"tok-fn\">VARCHAR</span>(<span class=\"tok-num\">255</span>),\n  order_purchase_timestamp <span class=\"tok-fn\">TIMESTAMP</span>,\n  order_approved_at <span class=\"tok-fn\">TIMESTAMP</span>,\n  order_delivered_carrier_date <span class=\"tok-fn\">TIMESTAMP</span>,\n  order_delivered_customer_date <span class=\"tok-fn\">TIMESTAMP</span>,\n  order_estimated_delivery_date <span class=\"tok-fn\">TIMESTAMP</span>\n);\n\n<span class=\"tok-kw\">CREATE TABLE</span> olist_order_items_dataset (\n  order_id <span class=\"tok-fn\">CHAR</span>(<span class=\"tok-num\">32</span>),\n  order_item_id <span class=\"tok-fn\">INT</span>,\n  product_id <span class=\"tok-fn\">CHAR</span>(<span class=\"tok-num\">32</span>),\n  seller_id <span class=\"tok-fn\">CHAR</span>(<span class=\"tok-num\">32</span>),\n  shipping_limit_date <span class=\"tok-fn\">TIMESTAMP</span>,\n  price <span class=\"tok-fn\">DECIMAL</span>(<span class=\"tok-num\">10</span>,<span class=\"tok-num\">2</span>),\n  freight_value <span class=\"tok-fn\">DECIMAL</span>(<span class=\"tok-num\">10</span>,<span class=\"tok-num\">2</span>),\n  <span class=\"tok-kw\">PRIMARY KEY</span> (order_id, order_item_id)\n);\n\n<span class=\"tok-cmt\">-- Carga direta do CSV no Azure MySQL</span>\n<span class=\"tok-kw\">LOAD DATA LOCAL INFILE</span> <span class=\"tok-str\">'/caminho/local/olist_orders_dataset.csv'</span>\n<span class=\"tok-kw\">INTO TABLE</span> olist_orders_dataset\n<span class=\"tok-kw\">FIELDS TERMINATED BY</span> <span class=\"tok-str\">','</span>\n<span class=\"tok-kw\">ENCLOSED BY</span> <span class=\"tok-str\">'\"'</span>\n<span class=\"tok-kw\">LINES TERMINATED BY</span> <span class=\"tok-str\">'\\n'</span>\n<span class=\"tok-kw\">IGNORE</span> <span class=\"tok-num\">1</span> <span class=\"tok-kw\">ROWS</span>;",
+          "caption": "Trechos do script SQL no repositório do projeto: definição manual de tipos e carga direta do CSV com LOAD DATA LOCAL INFILE."
+        }
+      }
+    },
+    {
+      "id": "sec-padronizacao",
+      "titulo": "3) Padronização das oito tabelas e tradução de colunas em SQL",
+      "paragrafos": [
+        "Como os arquivos publicados pela Olist no Kaggle já vieram organizados e normalizados em oito tabelas relacionadas, nossa etapa de limpeza e transformação concentrou-se em traduzir e padronizar os nomes de tabelas e colunas para português no schema olistcsv.",
+        "Executamos os comandos RENAME TABLE e ALTER TABLE ... RENAME COLUMN diretamente no Azure MySQL para transformar nomes como olist_orders_dataset e olist_order_payments_dataset em Pedidos, Pagamentos_Pedidos, Itens_Pedidos, Produtos, Clientes, Vendedores, Analises_Pedidos e Geolocalizacao."
+      ],
+      "figurasEsquerda": [
+        {
+          "src": "./assets/olist-esquema-dados.png",
+          "alt": "Esquema original das oito bases CSV do Kaggle com as chaves de relacionamento order_id, customer_id, product_id, seller_id e zip_code_prefix.",
+          "caption": "Figura 1 do relatório final: esquema original das oito bases do Kaggle e suas chaves de relacionamento (order_id, customer_id, product_id, seller_id e zip_code_prefix)."
+        }
+      ],
+      "lado": {
+        "codigo": {
+          "titulo": "Query Alter Table.sql (trechos)",
+          "html": "<span class=\"tok-kw\">USE</span> olistcsv;\n\n<span class=\"tok-cmt\">-- Ajustando nome da tabela de pedidos e suas colunas</span>\n<span class=\"tok-kw\">RENAME TABLE</span> olist_orders_dataset <span class=\"tok-kw\">TO</span> Pedidos;\n\n<span class=\"tok-kw\">ALTER TABLE</span> Pedidos <span class=\"tok-kw\">RENAME COLUMN</span> order_id <span class=\"tok-kw\">TO</span> ID_Pedido;\n<span class=\"tok-kw\">ALTER TABLE</span> Pedidos <span class=\"tok-kw\">RENAME COLUMN</span> customer_id <span class=\"tok-kw\">TO</span> ID_Cliente;\n<span class=\"tok-kw\">ALTER TABLE</span> Pedidos <span class=\"tok-kw\">RENAME COLUMN</span> order_status <span class=\"tok-kw\">TO</span> Status_Pedido;\n<span class=\"tok-kw\">ALTER TABLE</span> Pedidos <span class=\"tok-kw\">RENAME COLUMN</span> order_purchase_timestamp <span class=\"tok-kw\">TO</span> Data_Hora_de_Compra_Pedido;\n<span class=\"tok-kw\">ALTER TABLE</span> Pedidos <span class=\"tok-kw\">RENAME COLUMN</span> order_approved_at <span class=\"tok-kw\">TO</span> Data_Aprovacao_Pedido;\n<span class=\"tok-kw\">ALTER TABLE</span> Pedidos <span class=\"tok-kw\">RENAME COLUMN</span> order_delivered_carrier_date <span class=\"tok-kw\">TO</span> Data_Entrega_Transportadora;\n<span class=\"tok-kw\">ALTER TABLE</span> Pedidos <span class=\"tok-kw\">RENAME COLUMN</span> order_delivered_customer_date <span class=\"tok-kw\">TO</span> Data_Entrega_Cliente;\n<span class=\"tok-kw\">ALTER TABLE</span> Pedidos <span class=\"tok-kw\">RENAME COLUMN</span> order_estimated_delivery_date <span class=\"tok-kw\">TO</span> Data_Estimada_de_Entrega_Pedido;\n\n<span class=\"tok-cmt\">-- Ajustando nome da tabela de pagamentos e suas colunas</span>\n<span class=\"tok-kw\">RENAME TABLE</span> olist_order_payments_dataset <span class=\"tok-kw\">TO</span> Pagamentos_Pedidos;\n\n<span class=\"tok-kw\">ALTER TABLE</span> Pagamentos_Pedidos <span class=\"tok-kw\">RENAME COLUMN</span> order_id <span class=\"tok-kw\">TO</span> ID_Pedido;\n<span class=\"tok-kw\">ALTER TABLE</span> Pagamentos_Pedidos <span class=\"tok-kw\">RENAME COLUMN</span> payment_sequential <span class=\"tok-kw\">TO</span> Pagamento_Sequencial;\n<span class=\"tok-kw\">ALTER TABLE</span> Pagamentos_Pedidos <span class=\"tok-kw\">RENAME COLUMN</span> payment_type <span class=\"tok-kw\">TO</span> Tipo_de_Pagamento;\n<span class=\"tok-kw\">ALTER TABLE</span> Pagamentos_Pedidos <span class=\"tok-kw\">RENAME COLUMN</span> payment_installments <span class=\"tok-kw\">TO</span> Parcelamento_de_Pagamento;\n<span class=\"tok-kw\">ALTER TABLE</span> Pagamentos_Pedidos <span class=\"tok-kw\">RENAME COLUMN</span> payment_value <span class=\"tok-kw\">TO</span> Valor_Pagamento;",
+          "caption": "Trecho do script de transformação executado no MySQL para padronizar nomes de tabelas e colunas em português antes da visualização."
+        }
+      }
+    },
+    {
+      "id": "sec-painel",
+      "titulo": "4) Duas páginas no Power BI alimentadas por consultas SQL",
+      "paragrafos": [
+        "A visualização foi o primeiro contato da equipe com o Power BI. Após configurar a autenticação e instalar o MySQL Connector para acessar o servidor na Azure, optamos por gerar tabelas resumidas via consultas SQL (como QtdPedidos, QtdTipoPagamento, QtdVendedores, TempoMédioEntrega, TicketMédio, QtdStatus e Titulo_comentario_da_revisao) em vez de importar o banco bruto inteiro para o relatório.",
+        "O arquivo DashboardOlistcsv.pbix organiza o painel em duas páginas (1280 x 720) conectadas por um menu lateral e um filtro por categoria de produto no topo:"
+      ],
+      "bullets": [
+        "Análise Geral: acompanha os meses com maior volume de compras, quantidade de vendedores ativos (3.095), tempo médio de entrega (17 dias), ticket médio, formas de pagamento (cartão de crédito, boleto, voucher e cartão de débito) e mapa de vendas por estado, com destaque para São Paulo, Minas Gerais e Paraná.",
+        "Feedback/Status: reúne a distribuição dos status de pedidos, o mapa regional e uma nuvem de palavras com os títulos das avaliações dos clientes, evidenciando termos recorrentes como recomendo, Ótimo, produto, bom e Excelente."
+      ],
+      "figuras": [
+        {
+          "src": "./assets/olist-dashboard-feedback.jpeg",
+          "alt": "Captura original da página Feedback/Status do Power BI entregue na Etapa 6, com gráfico de barras de status dos pedidos, mapa estadual e nuvem de palavras dos títulos das avaliações dos clientes.",
+          "caption": "Segunda página entregue no relatório final (Feedback/Status): barras de status de pedidos, mapa estadual e nuvem de palavras dos títulos de avaliação."
+        }
+      ]
+    },
+    {
+      "id": "sec-proximos-passos",
+      "titulo": "5) Próximos passos",
+      "paragrafos": [
+        "A entrega original de 2024/1 está preservada aqui como foi construída pela equipe. Na conclusão do relatório final, registramos caminhos naturais para evoluir o estudo:"
+      ],
+      "bullets": [
+        "Desdobrar a visão macro em recortes micro por segmento, como cosméticos, vestuário e eletrônicos.",
+        "Consolidar o modelo relacional no MySQL com chaves estrangeiras e consultas analíticas mais elaboradas.",
+        "Publicar uma versão interativa do painel sobre os dados públicos da Olist via Publish to web (Microsoft 365 E5 Developer)."
+      ]
+    }
+  ],
+  "embedPowerBI": {
+    "titulo": "Painel interativo (Power BI) — espaço reservado",
+    "url": null,
+    "nota": "Espaço reservado para o futuro embed sob demanda via Publish to web (Microsoft 365 E5 Developer). Enquanto o painel interativo não é publicado, o arquivo original t1_11703006_DashboardOlistcsv.pbix segue disponível na seção de downloads abaixo."
+  },
+  "github": "https://github.com/camarajordan/olist-vendas-sql-bi",
+  "githubLabel": "Repositório do projeto →",
+  "demo": null,
+  "downloads": [
+    {
+      "href": "https://github.com/camarajordan/olist-vendas-sql-bi/releases/download/v1.0.0/Etapa-5-e-6.docx",
+      "label": "Etapa 6 — t1_11703003_Etapa 5 e 6.docx",
+      "fileName": "Etapa-5-e-6.docx",
+      "kind": "Entrega da etapa",
+      "size": 979276,
+      "external": true
+    },
+    {
+      "href": "https://github.com/camarajordan/olist-vendas-sql-bi/releases/download/v1.0.0/Apresentacao1.pptx",
+      "label": "Etapa 6 — t1_11703004_Apresentação1.pptx",
+      "fileName": "Apresentacao1.pptx",
+      "kind": "Entrega da etapa",
+      "size": 5711366,
+      "external": true
+    },
+    {
+      "href": "https://github.com/camarajordan/olist-vendas-sql-bi/releases/download/v1.0.0/DashboardOlistcsv.pbix",
+      "label": "Etapa 6 — t1_11703006_DashboardOlistcsv.pbix",
+      "fileName": "DashboardOlistcsv.pbix",
+      "kind": "Entrega da etapa",
+      "size": 198478,
+      "external": true
+    },
+    {
+      "href": "https://github.com/camarajordan/olist-vendas-sql-bi/releases/download/v1.0.0/Analise-de-Dados-Mercadologicos-como-Ferramenta-Organizacional.docx",
+      "label": "Etapa 1 — t1_10901985_Análise de Dados Mercadológicos como Ferramenta Organizacional.docx",
+      "fileName": "Analise-de-Dados-Mercadologicos-como-Ferramenta-Organizacional.docx",
+      "kind": "Entrega da etapa",
+      "size": 222465,
+      "external": true
+    },
+    {
+      "href": "https://github.com/camarajordan/olist-vendas-sql-bi/releases/download/v1.0.0/Analise-de-Dados-Mercadologicos-como-Ferramenta-Organizacional-1.docx",
+      "label": "Etapa 1 — t2_10902039_Análise de Dados Mercadológicos como Ferramenta Organizacional-1.docx",
+      "fileName": "Analise-de-Dados-Mercadologicos-como-Ferramenta-Organizacional-1.docx",
+      "kind": "Entrega da etapa",
+      "size": 222561,
+      "external": true
+    },
+    {
+      "href": "https://github.com/camarajordan/olist-vendas-sql-bi/releases/download/v1.0.0/Analise-de-Dados-Mercadologicos-como-Ferramenta-Organizacional-2.docx",
+      "label": "Etapa 1 — t3_10902067_Análise de Dados Mercadológicos como Ferramenta Organizacional-2.docx",
+      "fileName": "Analise-de-Dados-Mercadologicos-como-Ferramenta-Organizacional-2.docx",
+      "kind": "Entrega da etapa",
+      "size": 222542,
+      "external": true
+    },
+    {
+      "href": "https://github.com/camarajordan/olist-vendas-sql-bi/releases/download/v1.0.0/Analise-de-Dados-Mercadologicos-como-Ferramenta-Organizacional-3.docx",
+      "label": "Etapa 1 — t4_10902095_Análise de Dados Mercadológicos como Ferramenta Organizacional-3.docx",
+      "fileName": "Analise-de-Dados-Mercadologicos-como-Ferramenta-Organizacional-3.docx",
+      "kind": "Entrega da etapa",
+      "size": 222581,
+      "external": true
+    },
+    {
+      "href": "https://github.com/camarajordan/olist-vendas-sql-bi/releases/download/v1.0.0/Brazilian-E-Commerce-Public-Dataset-by-Olist.pbix",
+      "label": "PBIX adicional — Brazilian E-Commerce Public Dataset by Olist.pbix",
+      "fileName": "Brazilian-E-Commerce-Public-Dataset-by-Olist.pbix",
+      "kind": "PBIX adicional",
+      "size": 38188127,
+      "external": true
+    }
+  ]
+}
